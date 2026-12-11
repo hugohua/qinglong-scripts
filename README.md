@@ -18,6 +18,12 @@
 - 本地运行：`python3 ipzan-receive-coins.py`
 - 测试：`python3 -m unittest tests/test_ipzan_receive_coins_py.py`
 
+### 3. `hifini-signin.js`
+
+- 用途：使用已登录的 Cookie 执行 `hifini.com.cn` 的每日签到
+- 文档：[hifini-signin.md](./hifini-signin.md)
+- 本地运行：`node --env-file=.env hifini-signin.js`
+
 ## 开发测试
 
 运行全部 Python 测试：

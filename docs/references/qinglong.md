@@ -56,6 +56,10 @@ Source:
 
 Use this document only when the repository starts interacting with QingLong applications, tokens, or other open platform endpoints. It is not needed for the current sign-in script.
 
+### Script Environment
+
+- `hifini-signin.js` reads `HIFINI_COOKIE` and the optional `HIFINI_USER_AGENT` from the Node.js process environment. Configure them in the QingLong panel using the same names shown in `.env.example`.
+
 ## Repository Policy
 
 - Do not import the full QingLong documentation site into this repository.
