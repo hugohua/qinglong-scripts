@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
 
-const SIGN_URL = 'https://hifini.com.cn/sg_sign.htm';
+const SIGN_URL = 'https://www.hifiini.com/sg_sign.htm';
 const SIGN_SCRIPT = /<script\b[^>]*>\s*var\s+sg_sign\s*=\s*\$\(\s*['"]#sg_sign['"]\s*\)\s*;([\s\S]*?)<\/script\s*>/i;
 const SIGN_STATUS = /\bvar\s+s1\s*=\s*(['"])(已签|签到)\1\s*;/;
-const SIGNED = 'HIFINI 签到成功，页面已显示「已签」。';
-const SKIPPED = 'HIFINI 今日已签到，跳过。';
+const SIGNED = 'HiFiNi 签到成功，页面已显示「已签」。';
+const SKIPPED = 'HiFiNi 今日已签到，跳过。';
+const LOGIN_REQUIRED = '请登录 www.hifiini.com 后更新 HIFIINI_COOKIE。';
 
 class BrowserVerificationError extends Error {}
 
@@ -42,7 +43,7 @@ async function request(method, headers) {
     throw new BrowserVerificationError('站点返回了浏览器验证页。');
   }
   if (response.status === 401 || response.headers.get('location')?.includes('user-login.htm')) {
-    throw new Error('登录会话已失效，请登录后更新 HIFINI_COOKIE。');
+    throw new Error(LOGIN_REQUIRED);
   }
   if (!response.ok) {
     throw new Error(`${action}失败（HTTP ${response.status}）。`);
@@ -52,6 +53,10 @@ async function request(method, headers) {
 
 async function getSignStatus(headers) {
   const html = await request('GET', headers);
+  // 新站游客也能看到「签到」按钮，先检查导航栏的登录链接。
+  if (/<a\b[^>]*\shref\s*=\s*['"]user-login\.htm['"]/i.test(html)) {
+    throw new Error(LOGIN_REQUIRED);
+  }
   const script = SIGN_SCRIPT.exec(html)?.[1] ?? '';
   const status = SIGN_STATUS.exec(script)?.[2];
   if (!status) {
@@ -68,9 +73,10 @@ async function runInBrowser(cookie, allowSubmit) {
     throw new Error('浏览器模式需要安装 Node.js 依赖 playwright-core。');
   }
 
-  const executablePath = process.env.HIFINI_BROWSER_EXECUTABLE_PATH?.trim() || '/usr/bin/chromium';
+  const executablePath = process.env.HIFIINI_BROWSER_EXECUTABLE_PATH?.trim()
+    || process.env.HIFINI_BROWSER_EXECUTABLE_PATH?.trim() || '/usr/bin/chromium';
   const browser = await chromium.launch({ executablePath, timeout: 15_000 }).catch(() => {
-    throw new Error('Chromium 启动失败，请检查 HIFINI_BROWSER_EXECUTABLE_PATH 和浏览器依赖。');
+    throw new Error('Chromium 启动失败，请检查 HIFIINI_BROWSER_EXECUTABLE_PATH 和浏览器依赖。');
   });
 
   try {
@@ -82,7 +88,7 @@ async function runInBrowser(cookie, allowSubmit) {
       return [{ name, value: part.slice(separator + 1).trim(), url: new URL(SIGN_URL).origin }];
     });
     await context.addCookies(cookies).catch(() => {
-      throw new Error('Chromium 无法导入 Cookie，请检查 HIFINI_COOKIE 的格式。');
+      throw new Error('Chromium 无法导入 Cookie，请检查 HIFIINI_COOKIE 的格式。');
     });
 
     const page = await context.newPage();
@@ -97,7 +103,7 @@ async function runInBrowser(cookie, allowSubmit) {
       throw new Error('Chromium 未能读取签到状态，请在浏览器里检查站点验证和登录状态。');
     });
     if (await login.isVisible()) {
-      throw new Error('浏览器未登录，请登录后更新 HIFINI_COOKIE。');
+      throw new Error(LOGIN_REQUIRED);
     }
     const status = (await ready.innerText({ timeout: 5_000 })).trim();
     if (status === '已签' || !allowSubmit) {
@@ -117,13 +123,13 @@ async function runInBrowser(cookie, allowSubmit) {
 }
 
 async function main() {
-  const cookie = process.env.HIFINI_COOKIE?.trim().replace(/^cookie:\s*/i, '');
+  const cookie = process.env.HIFIINI_COOKIE?.trim().replace(/^cookie:\s*/i, '');
   if (!cookie || !cookie.includes('=') || /[^\x20-\x7E]/.test(cookie)) {
-    throw new Error('请将已登录签到页请求的完整 Cookie 配置到 HIFINI_COOKIE。');
+    throw new Error('请将 www.hifiini.com 签到页的完整 Cookie 配置到 HIFIINI_COOKIE。');
   }
 
   const headers = { Cookie: cookie };
-  const userAgent = process.env.HIFINI_USER_AGENT?.trim();
+  const userAgent = process.env.HIFIINI_USER_AGENT?.trim() || process.env.HIFINI_USER_AGENT?.trim();
   if (userAgent) {
     headers['User-Agent'] = userAgent;
   }
@@ -146,7 +152,7 @@ async function main() {
     if (!(error instanceof BrowserVerificationError)) throw error;
   }
 
-  console.log('HIFINI 直连遇到站点验证，切换到 Chromium。');
+  console.log('HiFiNi 直连遇到站点验证，切换到 Chromium。');
   // 直连已经尝试提交时，浏览器只复查，避免再次提交。
   const { status, submitted } = await runInBrowser(cookie, !postAttempted);
   if (status !== '已签') {
@@ -156,6 +162,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`HIFINI 签到失败：${error.message}`);
+  console.error(`HiFiNi 签到失败：${error.message}`);
   process.exitCode = 1;
 });

@@ -20,7 +20,7 @@
 
 ### 3. `hifini-signin.js`
 
-- 用途：使用已登录的 Cookie 执行 `hifini.com.cn` 的每日签到
+- 用途：使用 `HIFIINI_COOKIE` 执行 `www.hifiini.com` 的每日签到
 - 文档：[hifini-signin.md](./hifini-signin.md)
 - 本地运行：`node --env-file=.env hifini-signin.js`
 

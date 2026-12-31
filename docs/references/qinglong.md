@@ -58,7 +58,7 @@ Use this document only when the repository starts interacting with QingLong appl
 
 ### Script Environment
 
-- `hifini-signin.js` reads `HIFINI_COOKIE` and the optional `HIFINI_USER_AGENT` and `HIFINI_BROWSER_EXECUTABLE_PATH` from the Node.js process environment. Configure them in the QingLong panel using the same names shown in `.env.example`.
+- `hifini-signin.js` requires `HIFIINI_COOKIE` from `www.hifiini.com`. Optional settings are `HIFIINI_USER_AGENT` and `HIFIINI_BROWSER_EXECUTABLE_PATH`. The previous User-Agent and browser path settings still work. Each site needs its own login Cookie.
 
 ## Repository Policy
 
